@@ -1,0 +1,32 @@
+{
+  "name": "web-game-engine",
+  "version": "1.0.0",
+  "description": "A simple 2D game engine for the browser",
+  "main": "src/engine.js",
+  "scripts": {
+    "start": "npx http-server -o",
+    "dev": "npx http-server -o",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "game",
+    "engine",
+    "web",
+    "javascript",
+    "html5",
+    "canvas"
+  ],
+  "author": "Web Game Engine",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-repo/web-game-engine"
+  },
+  "bugs": {
+    "url": "https://github.com/your-repo/web-game-engine/issues"
+  },
+  "homepage": "https://github.com/your-repo/web-game-engine#readme"
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Game Engine</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #222;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #gameContainer {
+            margin: 20px 0;
+        }
+        
+        canvas {
+            border: 2px solid #444;
+            background-color: #000;
+        }
+        
+        #controls {
+            margin: 10px 0;
+        }
+        
+        button {
+            margin: 0 5px;
+            padding: 8px 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        .instructions {
+            max-width: 800px;
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Web Game Engine Demo</h1>
+    
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+    </div>
+    
+    <div id="controls">
+        <button id="startBtn">Start</button>
+        <button id="stopBtn">Stop</button>
+        <button id="addRectBtn">Add Rectangle</button>
+        <button id="clearBtn">Clear Canvas</button>
+    </div>
+    
+    <div class="instructions">
+        <p>Use arrow keys to move the player rectangle. Press 'Add Rectangle' to create more objects.</p>
+        <p>The engine supports basic game objects, sprites, text rendering, and collision detection.</p>
+    </div>
+
+    <script src="src/engine.js"></script>
+    <script>
+        // Initialize the game engine
+        const engine = new GameEngine('gameCanvas', { width: 800, height: 600 });
+        
+        // Create a player object
+        const player = new GameObject(100, 100, 50, 50);
+        player.color = '#00ffff';
+        player.velocityX = 0;
+        player.velocityY = 0;
+        engine.addGameObject(player);
+        
+        // Create a target object
+        const target = new GameObject(300, 200, 60, 60);
+        target.color = '#ff0000';
+        engine.addGameObject(target);
+        
+        // Create a text object
+        const scoreText = new TextObject(10, 30, 'Score: 0', 24, '#ffffff');
+        engine.addGameObject(scoreText);
+        
+        // Add custom update logic to player
+        const originalPlayerUpdate = player.update;
+        player.update = function(deltaTime, keys) {
+            originalPlayerUpdate.call(this, deltaTime, keys);
+            
+            // Handle player movement with arrow keys
+            this.velocityX = 0;
+            this.velocityY = 0;
+            
+            if (keys['ArrowRight'] || keys['d']) this.velocityX = 200;
+            if (keys['ArrowLeft'] || keys['a']) this.velocityX = -200;
+            if (keys['ArrowUp'] || keys['w']) this.velocityY = -200;
+            if (keys['ArrowDown'] || keys['s']) this.velocityY = 200;
+            
+            // Keep player within canvas bounds
+            if (this.x < 0) this.x = 0;
+            if (this.x + this.width > engine.width) this.x = engine.width - this.width;
+            if (this.y < 0) this.y = 0;
+            if (this.y + this.height > engine.height) this.y = engine.height - this.height;
+            
+            // Check for collision with target
+            if (this.collidesWith(target)) {
+                target.color = '#ffff00';
+                scoreText.text = 'Score: 1';
+            } else {
+                target.color = '#ff0000';
+            }
+        };
+        
+        // Set up button event listeners
+        document.getElementById('startBtn').addEventListener('click', () => {
+            engine.start();
+        });
+        
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            engine.stop();
+        });
+        
+        document.getElementById('addRectBtn').addEventListener('click', () => {
+            const newRect = new GameObject(
+                Math.random() * (engine.width - 50),
+                Math.random() * (engine.height - 50),
+                40, 40
+            );
+            newRect.color = `rgb(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255})`;
+            newRect.velocityX = (Math.random() - 0.5) * 100;
+            newRect.velocityY = (Math.random() - 0.5) * 100;
+            engine.addGameObject(newRect);
+        });
+        
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            // Remove all objects except the player and score text
+            const playerObj = player;
+            const textObj = scoreText;
+            
+            engine.gameObjects = [];
+            engine.addGameObject(playerObj);
+            engine.addGameObject(textObj);
+        });
+        
+        // Start the game automatically
+        engine.start();
+    </script>
+</body>
+</html>
