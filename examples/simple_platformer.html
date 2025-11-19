@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Platformer - Web Game Engine</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #222;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #gameContainer {
+            margin: 20px 0;
+        }
+        
+        canvas {
+            border: 2px solid #444;
+            background-color: #87CEEB; /* Sky blue background */
+        }
+        
+        .instructions {
+            max-width: 800px;
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Simple Platformer Example</h1>
+    
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+    </div>
+    
+    <div class="instructions">
+        <p>Use ARROW KEYS to move and SPACE to jump. Collect the coins and avoid the enemies!</p>
+    </div>
+
+    <script src="../src/engine.js"></script>
+    <script src="../src/utils.js"></script>
+    <script>
+        // Initialize the game engine
+        const engine = new GameEngine('gameCanvas', { width: 800, height: 600 });
+        
+        // Create player object
+        const player = new GameObject(100, 400, 40, 60);
+        player.color = '#00FF00';
+        player.velocityX = 0;
+        player.velocityY = 0;
+        player.onGround = false;
+        engine.addGameObject(player);
+        
+        // Create ground
+        const ground = new GameObject(0, 550, 800, 50);
+        ground.color = '#8B4513'; // Brown
+        engine.addGameObject(ground);
+        
+        // Create platforms
+        const platform1 = new GameObject(200, 450, 150, 20);
+        platform1.color = '#A0522D'; // Dark brown
+        engine.addGameObject(platform1);
+        
+        const platform2 = new GameObject(400, 350, 150, 20);
+        platform2.color = '#A0522D';
+        engine.addGameObject(platform2);
+        
+        const platform3 = new GameObject(600, 250, 150, 20);
+        platform3.color = '#A0522D';
+        engine.addGameObject(platform3);
+        
+        // Create collectible coins
+        const coins = [];
+        for (let i = 0; i < 5; i++) {
+            const coin = new GameObject(
+                200 + i * 150, 
+                300, 
+                20, 
+                20
+            );
+            coin.color = '#FFD700'; // Gold
+            coin.isCollectible = true;
+            engine.addGameObject(coin);
+            coins.push(coin);
+        }
+        
+        // Create enemy
+        const enemy = new GameObject(500, 500, 40, 40);
+        enemy.color = '#FF0000'; // Red
+        enemy.velocityX = 100;
+        engine.addGameObject(enemy);
+        
+        // Create score text
+        let score = 0;
+        const scoreText = new TextObject(10, 30, `Score: ${score}`, 24, '#FFFFFF');
+        engine.addGameObject(scoreText);
+        
+        // Player movement variables
+        const GRAVITY = 800;
+        const JUMP_FORCE = -350;
+        const MOVE_SPEED = 200;
+        
+        // Update player logic
+        const originalPlayerUpdate = player.update;
+        player.update = function(deltaTime, keys) {
+            originalPlayerUpdate.call(this, deltaTime, keys);
+            
+            // Apply gravity
+            this.velocityY += GRAVITY * (deltaTime / 1000);
+            
+            // Handle input
+            this.velocityX = 0;
+            if (keys['ArrowRight'] || keys['d']) this.velocityX = MOVE_SPEED;
+            if (keys['ArrowLeft'] || keys['a']) this.velocityX = -MOVE_SPEED;
+            
+            // Jumping
+            if ((keys[' '] || keys['ArrowUp'] || keys['w']) && this.onGround) {
+                this.velocityY = JUMP_FORCE;
+                this.onGround = false;
+            }
+            
+            // Position updates are handled by the base update method
+            // Now handle collisions
+            
+            // Reset ground state
+            this.onGround = false;
+            
+            // Ground collision
+            if (this.y + this.height > ground.y) {
+                this.y = ground.y - this.height;
+                this.velocityY = 0;
+                this.onGround = true;
+            }
+            
+            // Platform collisions
+            for (const platform of [platform1, platform2, platform3]) {
+                if (this.x < platform.x + platform.width &&
+                    this.x + this.width > platform.x &&
+                    this.y + this.height <= platform.y + 10 &&
+                    this.y + this.height + this.velocityY * (deltaTime / 1000) >= platform.y) {
+                    this.y = platform.y - this.height;
+                    this.velocityY = 0;
+                    this.onGround = true;
+                }
+            }
+            
+            // Keep player in bounds
+            if (this.x < 0) this.x = 0;
+            if (this.x + this.width > engine.width) this.x = engine.width - this.width;
+            
+            // Enemy movement
+            enemy.update(deltaTime, keys);
+            if (enemy.x <= 0 || enemy.x + enemy.width >= engine.width) {
+                enemy.velocityX *= -1;
+            }
+            
+            // Check collision with enemy (game over condition)
+            if (player.collidesWith(enemy)) {
+                // For this demo, just change player color
+                player.color = '#FF5555';
+                setTimeout(() => {
+                    player.color = '#00FF00';
+                }, 200);
+            }
+            
+            // Check coin collection
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const coin = coins[i];
+                if (coin.isCollectible && player.collidesWith(coin)) {
+                    // Remove the coin
+                    engine.removeGameObject(coin);
+                    coins.splice(i, 1);
+                    
+                    // Increase score
+                    score += 10;
+                    scoreText.text = `Score: ${score}`;
+                }
+            }
+        };
+        
+        // Start the game
+        engine.start();
+    </script>
+</body>
+</html>
